@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PulseTape — CMC Liquidity &amp; Regime Radar</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="terminal-shell">
+    <!-- Top Command Bar -->
+    <header class="topbar">
+      <div class="brand-cluster">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 28 28" width="24" height="24" fill="none">
+            <rect x="1.5" y="1.5" width="25" height="25" rx="6" stroke="#38bdf8" stroke-width="1.5" />
+            <path d="M5 17.5L9.5 17.5L12 9.5L15.5 20L18.5 12.5L20.5 15.5H23" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">
+            PULSETAPE
+            <span class="brand-tag">CMC RADAR v1.0</span>
+          </div>
+          <div class="brand-sub">Institutional Liquidity Velocity, Multi-Timeframe Regime &amp; Altseason Terminal</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <div id="modeBadge" class="status-pill status-demo" title="Active CoinMarketCap data source">
+          <span class="pulse-dot"></span>
+          <span id="modeLabel">DEMO / REPLAY</span>
+        </div>
+        <div id="cacheBadge" class="meta-pill" title="In-memory TTL cache state">
+          CACHE: --
+        </div>
+        <button id="refreshBtn" class="btn btn-secondary" type="button" title="Force fresh fetch or advance replay tick">
+          ↻ Refresh
+        </button>
+        <button id="openKeyDrawerBtn" class="btn btn-accent" type="button">
+          🔑 CMC API Key
+        </button>
+        <div class="export-group">
+          <button id="exportCsvBtn" class="btn btn-ghost" type="button" title="Download filtered signals as CSV">
+            ↓ CSV
+          </button>
+          <button id="exportJsonBtn" class="btn btn-ghost" type="button" title="Download full radar snapshot as JSON">
+            ↓ JSON
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Error / Notice Banner -->
+    <div id="bannerBox" class="banner hidden" role="alert"></div>
+
+    <!-- KPI Strip -->
+    <section class="kpi-grid" aria-label="Market Structure Summary">
+      <!-- Card 1: Market Cap & 24h Volume -->
+      <article class="card kpi-card">
+        <div class="card-kicker">GLOBAL LIQUIDITY</div>
+        <div class="kpi-main-row">
+          <span id="kpiMarketCap" class="kpi-value">--</span>
+          <span id="kpiMarketCapDelta" class="delta-chip">--</span>
+        </div>
+        <div class="kpi-sub-row">
+          <span class="muted">24h Vol:</span>
+          <strong id="kpiVolume" class="mono">--</strong>
+          <span id="kpiVolumeDelta" class="delta-inline">--</span>
+        </div>
+        <div class="kpi-foot muted" id="kpiUpdated">Synced: --</div>
+      </article>
+
+      <!-- Card 2: BTC / ETH Dominance Rotation -->
+      <article class="card kpi-card">
+        <div class="card-kicker">
+          DOMINANCE ROTATION
+          <span id="rotationPhaseBadge" class="mini-badge">--</span>
+        </div>
+        <div class="dom-metrics">
+          <div>
+            <span class="dom-label">BTC.D</span>
+            <strong id="kpiBtcDom" class="mono">--</strong>
+            <span id="kpiBtcDomDelta" class="delta-inline">--</span>
+          </div>
+          <div>
+            <span class="dom-label">ETH.D</span>
+            <strong id="kpiEthDom" class="mono">--</strong>
+            <span id="kpiEthDomDelta" class="delta-inline">--</span>
+          </div>
+          <div>
+            <span class="dom-label">OTHERS</span>
+            <strong id="kpiOthersDom" class="mono">--</strong>
+          </div>
+        </div>
+        <div class="dom-bar" aria-label="Dominance split bar">
+          <div id="domBarBtc" class="dom-seg dom-btc" style="width: 56%"></div>
+          <div id="domBarEth" class="dom-seg dom-eth" style="width: 13%"></div>
+          <div id="domBarOthers" class="dom-seg dom-others" style="width: 31%"></div>
+        </div>
+        <div class="kpi-foot muted">
+          ETH/BTC 7d Spread: <strong id="kpiEthBtcSpread" class="mono">--</strong>
+        </div>
+      </article>
+
+      <!-- Card 3: Altseason Breadth Gauge -->
+      <article class="card kpi-card gauge-card">
+        <div class="card-kicker">
+          ALTSEASON BREADTH INDEX
+          <span id="breadthBandBadge" class="mini-badge">--</span>
+        </div>
+        <div class="gauge-wrap">
+          <svg id="altseasonGauge" viewBox="0 0 220 118" class="gauge-svg" role="img" aria-label="Altseason Breadth Gauge">
+            <defs>
+              <linearGradient id="breadthGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#f59e0b" />
+                <stop offset="48%" stop-color="#38bdf8" />
+                <stop offset="100%" stop-color="#10b981" />
+              </linearGradient>
+            </defs>
+            <path d="M 22 100 A 88 88 0 0 1 198 100" fill="none" stroke="#1e293b" stroke-width="14" stroke-linecap="round" />
+            <path id="gaugeActiveArc" d="M 22 100 A 88 88 0 0 1 198 100" fill="none" stroke="url(#breadthGrad)" stroke-width="14" stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="276.46" />
+            <g id="gaugeNeedle" transform="rotate(-90 110 100)">
+              <line x1="110" y1="100" x2="110" y2="26" stroke="#f8fafc" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="110" cy="100" r="5" fill="#f8fafc" />
+            </g>
+            <text x="16" y="114" fill="#64748b" font-size="9" font-family="monospace">0 BTC</text>
+            <text x="110" y="90" text-anchor="middle" fill="#f8fafc" font-size="22" font-weight="700" font-family="monospace" id="gaugeValueText">--</text>
+            <text x="204" y="114" text-anchor="end" fill="#64748b" font-size="9" font-family="monospace">100 ALT</text>
+          </svg>
+        </div>
+        <div class="kpi-foot muted" id="breadthSubtext">-- of -- Top-50 alts beating BTC (7d)</div>
+      </article>
+
+      <!-- Card 4: Regime Breakdown & Anomalies -->
+      <article class="card kpi-card">
+        <div class="card-kicker">
+          REGIME DISTRIBUTION
+          <span id="anomalyCountBadge" class="mini-badge badge-alert">0 ALERTS</span>
+        </div>
+        <div id="regimePills" class="regime-mini-grid"></div>
+        <div class="kpi-foot muted">Click any regime chip to filter the radar table &amp; scatter plot.</div>
+      </article>
+    </section>
+
+    <!-- Main Visual Workspace -->
+    <section class="workspace-grid">
+      <!-- Interactive Scatter Plot -->
+      <article class="card scatter-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Liquidity Velocity vs. 24h Return Radar</h2>
+            <p class="panel-sub">
+              X: Turnover Velocity (<code>vol_24h / mcap</code>) · Y: 24h Return (%) · Size: <code>log(MCap)</code> · Pulsing Ring: Active Anomaly
+            </p>
+          </div>
+          <div class="panel-actions">
+            <label class="toggle-inline">
+              <input type="checkbox" id="logScaleToggle" checked />
+              <span>Log X-Axis</span>
+            </label>
+            <label class="toggle-inline">
+              <input type="checkbox" id="scatterHideStables" checked />
+              <span>Hide Stablecoins</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="scatter-stage">
+          <svg id="scatterSvg" viewBox="0 0 820 410" class="scatter-svg" role="img" aria-label="Liquidity Velocity versus 24h Return Scatter Plot"></svg>
+          <div id="scatterTooltip" class="scatter-tooltip hidden"></div>
+        </div>
+
+        <div class="scatter-legend">
+          <div class="legend-items">
+            <span class="legend-item"><i class="dot dot-breakout"></i>Breakout</span>
+            <span class="legend-item"><i class="dot dot-accumulation"></i>Accumulation</span>
+            <span class="legend-item"><i class="dot dot-meanrev"></i>Mean-Reversion</span>
+            <span class="legend-item"><i class="dot dot-distribution"></i>Distribution</span>
+            <span class="legend-item"><i class="dot dot-alert"></i>Anomaly Flag</span>
+          </div>
+          <div class="muted small-note">Click any bubble to inspect z-score breakdown</div>
+        </div>
+      </article>
+
+      <!-- Right Column: Anomaly Feed + Sector Velocity -->
+      <div class="side-stack">
+        <article class="card alerts-panel">
+          <div class="panel-header compact">
+            <div>
+              <h2>Anomaly Alert Engine</h2>
+              <p class="panel-sub">Volume spikes &gt; 2.5x sector median, BTC decoupling &amp; z-divergence</p>
+            </div>
+            <div class="alert-tabs" id="alertFilterTabs">
+              <button class="tab-btn active" data-alert-type="ALL" type="button">All</button>
+              <button class="tab-btn" data-alert-type="VOLUME_SPIKE" type="button">Vol</button>
+              <button class="tab-btn" data-alert-type="BTC_DECOUPLING" type="button">Decouple</button>
+              <button class="tab-btn" data-alert-type="MOMENTUM_DIVERGENCE" type="button">Div Z</button>
+            </div>
+          </div>
+          <div id="alertsList" class="alerts-list"></div>
+        </article>
+
+        <article class="card sectors-panel">
+          <div class="panel-header compact">
+            <div>
+              <h2>Sector Liquidity Velocity</h2>
+              <p class="panel-sub">Median 24h turnover baseline by crypto vertical</p>
+            </div>
+          </div>
+          <div id="sectorList" class="sector-list"></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Selected Asset Deep-Dive Inspector -->
+    <section id="inspectorPanel" class="card inspector-panel hidden" aria-live="polite">
+      <div class="inspector-top">
+        <div class="inspector-title-group">
+          <span id="inspRank" class="rank-pill">#1</span>
+          <h3 id="inspName">Bitcoin (BTC)</h3>
+          <span id="inspSector" class="sector-chip">Layer 1</span>
+          <span id="inspRegime" class="regime-badge">--</span>
+        </div>
+        <button id="closeInspectorBtn" class="btn btn-ghost btn-sm" type="button">✕ Close</button>
+      </div>
+      <p id="inspRationale" class="inspector-rationale"></p>
+      <div class="inspector-metrics-grid">
+        <div class="z-bars-box">
+          <div class="sub-kicker">MULTI-TIMEFRAME MOMENTUM Z-SCORES (σ)</div>
+          <div id="inspZBars" class="z-bars"></div>
+        </div>
+        <div class="insp-stats-box" id="inspStats"></div>
+      </div>
+    </section>
+
+    <!-- Signal Table -->
+    <section class="card table-panel">
+      <div class="table-toolbar">
+        <div>
+          <h2>Market-Structure Signal Matrix</h2>
+          <p class="panel-sub" id="tableCountLabel">Showing 0 assets</p>
+        </div>
+        <div class="filter-controls">
+          <input
+            type="search"
+            id="searchInput"
+            class="input-control"
+            placeholder="Search symbol, asset, sector..."
+            aria-label="Search assets"
+          />
+          <select id="regimeSelect" class="input-control" aria-label="Filter by regime">
+            <option value="All">All Regimes</option>
+            <option value="Breakout">Breakout</option>
+            <option value="Accumulation">Accumulation</option>
+            <option value="Mean-Reversion">Mean-Reversion</option>
+            <option value="Distribution">Distribution</option>
+          </select>
+          <select id="sectorSelect" class="input-control" aria-label="Filter by sector">
+            <option value="All">All Sectors</option>
+          </select>
+          <label class="toggle-inline">
+            <input type="checkbox" id="tableHideStables" />
+            <span>Exclude Stables</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="signal-table">
+          <thead>
+            <tr>
+              <th data-sort="rank">#</th>
+              <th data-sort="symbol">Asset</th>
+              <th data-sort="sector">Sector</th>
+              <th data-sort="price" class="num">Price</th>
+              <th data-sort="pct1h" class="num">1h %</th>
+              <th data-sort="pct24h" class="num">24h %</th>
+              <th data-sort="pct7d" class="num">7d %</th>
+              <th data-sort="liquidityVelocityPct" class="num">Liq. Velocity</th>
+              <th data-sort="velocityVsSectorMedian" class="num">vs Sector Med</th>
+              <th data-sort="momentumDivergence" class="num">Div Z (24h-7d)</th>
+              <th data-sort="spreadVsBtc7d" class="num">vs BTC 7d</th>
+              <th data-sort="regime">Regime</th>
+              <th data-sort="alertCount">Alerts</th>
+            </tr>
+          </thead>
+          <tbody id="signalTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="terminal-footer">
+      <span>PulseTape · Built for <strong>Build with CMC: API Hackathon</strong> (Markets &amp; Trading Tools + Data &amp; Visualisation)</span>
+      <span>Powered by CoinMarketCap v1 REST API + Zero-Dependency Node.js 22 Analytics Engine</span>
+    </footer>
+  </div>
+
+  <!-- Live CMC API Key Test Drawer (In-Memory Only) -->
+  <div id="keyDrawerBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="keyDrawer" class="key-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="keyDrawerTitle">
+    <div class="drawer-header">
+      <div>
+        <h2 id="keyDrawerTitle">CoinMarketCap Pro API Key</h2>
+        <p class="panel-sub">Test live connectivity or switch this session to Live CMC data</p>
+      </div>
+      <button id="closeKeyDrawerBtn" class="btn btn-ghost btn-sm" type="button">✕</button>
+    </div>
+
+    <div class="security-callout">
+      <strong>In-Memory Only Security Guarantee:</strong>
+      Keys entered here live strictly in page RAM for this browser session and are sent via an ephemeral header.
+      PulseTape <strong>never writes keys to disk, localStorage, cookies, or logs</strong>.
+    </div>
+
+    <form id="keyTestForm" class="drawer-form">
+      <label for="cmcKeyInput" class="form-label">X-CMC_PRO_API_KEY</label>
+      <div class="key-input-row">
+        <input
+          type="password"
+          id="cmcKeyInput"
+          class="input-control mono"
+          placeholder="Paste your CoinMarketCap Pro API key..."
+          autocomplete="off"
+          spellcheck="false"
+        />
+        <button id="toggleKeyVisBtn" class="btn btn-ghost btn-sm" type="button">Show</button>
+      </div>
+
+      <div class="drawer-actions">
+        <button id="runKeyTestBtn" class="btn btn-secondary" type="submit">⚡ Test Key Live</button>
+        <button id="activateLiveKeyBtn" class="btn btn-accent" type="button">● Use Live for Session</button>
+        <button id="clearSessionKeyBtn" class="btn btn-ghost" type="button">Reset to Demo</button>
+      </div>
+    </form>
+
+    <div id="keyTestResult" class="key-test-result hidden"></div>
+
+    <div class="drawer-info">
+      <h4>CMC Endpoints Consumed</h4>
+      <ul>
+        <li><code>GET /v1/cryptocurrency/listings/latest</code> — Top-50 market cap, 24h turnover &amp; 1h/24h/7d returns</li>
+        <li><code>GET /v1/global-metrics/quotes/latest</code> — BTC/ETH dominance, 24h dominance delta &amp; global cap</li>
+      </ul>
+      <p class="muted small-note">
+        Rate-limit protection: Server applies an in-memory 60s TTL cache + inflight request coalescing.
+      </p>
+    </div>
+  </aside>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

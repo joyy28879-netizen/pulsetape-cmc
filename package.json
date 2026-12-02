@@ -1,0 +1,26 @@
+{
+  "name": "pulsetape-cmc-radar",
+  "version": "1.0.0",
+  "description": "PulseTape — Institutional CoinMarketCap Liquidity Velocity, Multi-Timeframe Regime & Altseason Radar",
+  "type": "module",
+  "main": "server.js",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "test": "node --test tests/analytics.test.mjs",
+    "check": "node --check server.js lib/cmc.mjs lib/analytics.mjs lib/demo-data.mjs public/app.js"
+  },
+  "keywords": [
+    "coinmarketcap",
+    "crypto",
+    "market-analytics",
+    "trading-terminal",
+    "liquidity",
+    "altseason",
+    "dorahacks"
+  ],
+  "license": "MIT"
+}
